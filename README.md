@@ -12,6 +12,8 @@ A regional API fault should be distinguishable from incomplete replication, DNS 
 
 API Gateway → Lambda → DynamoDB global table → Regional probes. The diagram follows the implementation and verification sequence.
 
+**Terraform source.** The [regional deployment](terraform/main.tf) uses the [Lambda handler](app/handler.py). From the repository root, run `python -m zipfile -c terraform/handler.zip app/handler.py` before planning. Supply your sandbox account ID and protect the local state, which holds a generated client secret. The [optional DNS configuration](terraform-dns/main.tf) takes the two API IDs and a dedicated child zone. Certificate validation requires delegation from the parent zone. The recorded exercise verified direct regional endpoints; public DNS failover remains unverified.
+
 ## Tools Used and What They Do
 
 | Component | Responsibility |

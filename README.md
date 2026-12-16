@@ -1,6 +1,6 @@
-# Multi-Region Active-Active Orders
+# Multi-Region Active-Active Architecture and Failover Testing on AWS
 
-[![Multi-Region Active-Active Orders](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
+[![Multi-Region Active-Active Architecture and Failover Testing on AWS](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
 
 [View SVG](docs/diagrams/architecture.svg) · [Download PNG](docs/diagrams/architecture.png) · [Edit in draw.io](docs/diagrams/architecture.drawio)
 

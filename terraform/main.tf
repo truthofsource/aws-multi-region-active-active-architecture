@@ -105,6 +105,7 @@ module "virginia" {
   withdrawn  = false
 }
 output "endpoints" { value = { ohio = module.ohio.url, virginia = module.virginia.url } }
+output "api_ids" { value = { ohio = module.ohio.api_id, virginia = module.virginia.api_id } }
 output "client_id" { value = aws_cognito_user_pool_client.probe.id }
 output "pool_id" { value = aws_cognito_user_pool.issuer.id }
 

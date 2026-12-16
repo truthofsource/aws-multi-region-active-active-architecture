@@ -82,5 +82,6 @@ resource "aws_apigatewayv2_stage" "live" {
   }
 }
 output "url" { value = aws_apigatewayv2_api.api.api_endpoint }
+output "api_id" { value = aws_apigatewayv2_api.api.id }
 
 variable "account_id" { type = string }

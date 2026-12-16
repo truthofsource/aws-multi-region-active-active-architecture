@@ -12,7 +12,11 @@ A regional API fault should be distinguishable from incomplete replication, DNS 
 
 API Gateway → Lambda → DynamoDB global table → Regional probes. The diagram follows the implementation and verification sequence.
 
-**Terraform source.** The [regional deployment](terraform/main.tf) uses the [Lambda handler](app/handler.py). From the repository root, run `python -m zipfile -c terraform/handler.zip app/handler.py` before planning. Supply your sandbox account ID and protect the local state, which holds a generated client secret. The [optional DNS configuration](terraform-dns/main.tf) takes the two API IDs and a dedicated child zone. Certificate validation requires delegation from the parent zone. The recorded exercise verified direct regional endpoints; public DNS failover remains unverified.
+**Terraform source**
+
+1. **Package the application.** From the repository root, run `python -m zipfile -c terraform/handler.zip app/handler.py`. Lambda expects [handler.py](app/handler.py) at the root of the archive.
+2. **Prepare the regions.** The [regional deployment](terraform/main.tf) takes your sandbox account ID. Protect its state because it holds a generated Cognito client secret. After deployment, run `terraform -chdir=terraform output api_ids`.
+3. **Prepare optional DNS.** Pass the IDs as `ohio_api_id` and `virginia_api_id` to the [DNS configuration](terraform-dns/main.tf), using a separate state and a dedicated child zone. Create the child zone first, publish its assigned name servers in the parent zone, and verify delegation before waiting for certificate validation.
 
 ## Tools Used and What They Do
 
@@ -39,17 +43,27 @@ Exercise a controlled regional fault and verify the alternate endpoint and recov
 
 ## Verification Command
 
-Set the URLs to the two direct regional health endpoints. Compare the HTTP status from each; testing regional URLs bypasses the shared DNS name.
+Set `PRIMARY_HEALTH_URL` to the Ohio endpoint ending in `/health` and `SECONDARY_HEALTH_URL` to the Northern Virginia endpoint ending in `/health`. In Bash, the baseline expects HTTP 200 from both. During the Ohio withdrawal drill, set `EXPECTED_OHIO_STATUS=503`, then reset it to 200 for recovery. A timeout or unexpected response fails the check.
 
 ```bash
-for url in "$PRIMARY_HEALTH_URL" "$SECONDARY_HEALTH_URL"; do
-  curl --silent --show-error --output /dev/null --write-out '%{http_code}\n' "$url"
-done
+(
+  check_region() {
+    local status
+    status=$(curl --silent --show-error --max-time 10 --output /dev/null \
+      --write-out '%{http_code}' "$2") || return 1
+    printf '%s returned %s (expected %s)\n' "$1" "$status" "$3"
+    [[ "$status" == "$3" ]]
+  }
+  result=0
+  check_region Ohio "${PRIMARY_HEALTH_URL:?Set the Ohio health URL}" "${EXPECTED_OHIO_STATUS:-200}" || result=1
+  check_region Virginia "${SECONDARY_HEALTH_URL:?Set the Virginia health URL}" 200 || result=1
+  exit "$result"
+)
 ```
 
 ## Proof It Works
 
-Both regional APIs used the same Lambda package with separate execution roles. The recorded fault and alternate-region response are distinct from the unsaved DNS form example. The shared public DNS alias remained hypothetical.
+Both regional APIs used the same Lambda package with separate execution roles. The drill measured the two regional URLs directly. The probes used the public health route. Check an authorized order request separately to verify token issuance and API permissions.
 
 During the simulated application fault, six direct probes to the affected region returned 503 and all six corresponding alternate-region probes returned 200. In a separate collision both regions acknowledged different values with 201; replication converged on one value. This demonstrates regional availability and a write conflict, while public DNS failover remained unmeasured.
 
@@ -73,4 +87,4 @@ Exercise the delegated shared hostname with real resolver behavior and authentic
 
 ## Cost and Cleanup
 
-Remove dedicated APIs, replica resources and identity fixtures after verification. Confirm dependencies in both regions before changing any shared DNS.
+Remove dedicated APIs, replica resources and identity fixtures after verification. The APIs and table replicas use Ohio and Northern Virginia. The shared Cognito issuer uses Oregon. Include all three regions in cleanup, and account for the issuer dependency when assessing whether clients can obtain new tokens during an outage.

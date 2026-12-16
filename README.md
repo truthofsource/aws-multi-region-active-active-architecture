@@ -1,6 +1,6 @@
-# Multi-Region Active-Active Architecture and Failover Testing on AWS
+# Multi-Region Active-Active Architecture on AWS
 
-[![Multi-Region Active-Active Architecture and Failover Testing on AWS](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
+[![Multi-Region Active-Active Architecture on AWS](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
 
 [View SVG](docs/diagrams/architecture.svg) · [Download PNG](docs/diagrams/architecture.png) · [Edit in draw.io](docs/diagrams/architecture.drawio)
 
@@ -31,7 +31,7 @@ API Gateway → Lambda → DynamoDB global table → Regional probes. The diagra
 
 ### Step 1 — Prepare the test
 
-Deploy the same handler behind two regional APIs and attach each to its local table replica. Use separate authorization scopes for reading and writing orders.
+The example uses an order-processing API. Deploy its handler in both regions, connect each API to the local table replica, and use separate read and write scopes.
 
 ### Step 2 — Implement the control
 
@@ -83,7 +83,7 @@ Measure cross-region replication lag and conflict frequency under representative
 
 ## Before Production
 
-Exercise the delegated shared hostname with real resolver behavior and authenticated clients. During failover and failback, reconcile acknowledged orders and side effects alongside HTTP availability.
+Exercise the delegated shared hostname with real resolver behavior and authenticated clients. During failover and failback, reconcile acknowledged writes and their side effects alongside HTTP availability.
 
 ## Cost and Cleanup
 
